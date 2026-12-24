@@ -1,0 +1,23 @@
+name: Build bin
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32 support
+        run: |
+          URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls $URL
+          arduino-cli core install esp32:esp32@3.3.0 --additional-urls $URL
+      - name: Compile
+        run: |
+          mkdir PocketDrift
+          cp PocketDrift.ino game.h PocketDrift/
+          arduino-cli compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M --output-dir out PocketDrift
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketDrift-bin
+          path: out/*.bin
